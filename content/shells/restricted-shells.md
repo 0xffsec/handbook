@@ -13,15 +13,14 @@ Restricted shells
 limit the default available capabilities
 of a regular shell
 and allow only a subset of system commands.
-Typically,
-a combination of some or all
-of the following restrictions
-are set[^sans-restricted-shells][^bash-restricted]:
+Each one sets its own restrictions[^sans-restricted-shells].
+These are the ones in Bash,
+when it runs as `rbash` or with `-r`[^bash-restricted]:
 
 - Using the `cd` command.
 - Setting or unsetting the `SHELL`, `PATH`, `HISTFILE`, `ENV` or `BASH_ENV` variables.
-- Commands that contain slashes.
-- Filename containing a slash as an argument to the `.` built-in command.
+- Command names that contain slashes.
+- Filename containing a slash as an argument to the `.` and `history` built-in commands.
 - Filename containing a slash as an argument to the `-p` option to the `hash` built-in command.
 - Importing function definitions from the shell environment at startup.
 - Parsing the value of `SHELLOPTS` from the shell environment at startup.
@@ -30,7 +29,7 @@ are set[^sans-restricted-shells][^bash-restricted]:
 - Adding or deleting built-in commands with the `-f` and `-d` options to the enable built-in.
 - Using the `enable` built-in command to enable disabled shell built-ins.
 - Specifying the `-p` option to the `command` built-in.
-- Turning off restricted mode with `set +r` or `set +o restricted`.
+- Turning off restricted mode with `set +r` or `shopt -u restricted_shell`.
 
 ## Reconnaissance
 
@@ -59,7 +58,8 @@ echo /usr/local/rbin/*
 ```
 
 Built-in commands still work.
-In `rbash`, `compgen` lists every command you can run,
+In `rbash`, `compgen` lists the available command names,
+including the ones in `PATH`,
 and `$(<file)` reads a file without `cat`.
 
 ```sh
@@ -82,8 +82,9 @@ simply set `SHELL` to your shell of choice,
 or `PATH` to a directory with exploitable commands.
 
 If `env` is available,
-it starts a program directly,
-without the restrictions of the shell.
+it can start another shell.
+`rbash` only checks the command name,
+not the arguments.
 
 ```sh
 env /bin/sh
@@ -110,7 +111,7 @@ b
 
 Scripts work too.
 `rbash` turns off the restrictions
-in the shell that runs a script.[^bash-restricted]
+in the shell that [runs a script](https://www.gnu.org/software/bash/manual/html_node/The-Restricted-Shell.html).
 
 Other ways to copy files,
 or get access to them,
@@ -122,7 +123,7 @@ or create symbolic links.
 
 Programs that open a shell,
 like `vim` or `less`,
-use the one in `$SHELL`.
+usually take it from `$SHELL`.
 If that's the restricted shell, change it first.
 
 ### Vim
@@ -158,8 +159,7 @@ Start the visual editor with `~v` and [escape VIM](#vim).
 lynx -editor=/bin/vi /etc/passwd
 ```
 
-If the `-editor` option is disabled,
-enter the options with `o`
+Or enter the options with `o`
 and change the `Editor` to `/bin/vi`.
 Edit the file with `e`
 and [escape VIM](#vim)
@@ -186,7 +186,9 @@ find . -exec /bin/sh \; -quit
 ### SCP [^scp-pentestmonkey]
 
 Read files with `-F`.
-Each line is printed in an error message.
+The parts that aren't valid SSH options
+are printed in error messages,
+so some lines may be missing or cut.
 
 ```sh
 scp -F /etc/passwd validfile remote:
@@ -230,18 +232,21 @@ with the PHP script.
 echo "<?php system('id');?>" | nc -u {{< param "war.rhost" >}} 8080
 ```
 
-The command runs as the user `tcpdump` switches to,
-unless `-Z root` is set.
-On Debian, the AppArmor profile
+When started as root,
+`tcpdump` may switch to another user
+before running the command.
+`-Z root` prevents it.
+If AppArmor is enforced,
+Debian's default profile
 only allows `gzip` and `bzip2` with `-z`.
 
 ### Others
 
 Programs such as `more`,
 `less`,
-`man`,
 `ftp`,
-`gdb`
+`gdb`,
+and `man` when it opens `less`,
 let you run subshells.
 Type `!` followed by a command.
 
@@ -307,14 +312,15 @@ before the restricted shell is applied.
 If `.bash_profile` is executed in an unrestricted mode,
 and it's editable,
 you'll be able to execute code and commands
-as an unrestricted user.
+without the restrictions of the shell.
 
 ### History Built-in
 
 `history -w` writes a file without using redirection.
-If your home directory is writable,
-it can replace the startup file
-that sets the restricted `PATH`.[^oss-sec-history]
+If the startup file
+that sets the restricted `PATH`
+is writable and in the current directory,
+it can replace it.[^oss-sec-history]
 
 ```sh
 history -c
@@ -323,12 +329,13 @@ history -w .bash_profile
 ```
 
 The second line fails,
-but it's still saved to the history.
+but it's usually kept in the history.
+Check it with `history` before writing the file.
 Log in again, then run `bash`.
 
 {{<note>}}
-This overwrites the file.
-Check which startup file is in use first:
+This replaces the whole file, so copy it first if you can.
+Bash only reads the first one it finds:
 `.bash_profile`, `.bash_login` or `.profile`.
 {{</note>}}
 
@@ -336,20 +343,22 @@ Check which startup file is in use first:
 
 ### Command Execution
 
-Execute a command
-before the remote shell is loaded.
+Ask SSH to run a command
+instead of opening the restricted shell.
 
 ```sh
 ssh user@{{< param "war.rhost" >}} -t "sh"
 ```
 
-The command also goes through the login shell,
+The command still goes through the login shell,
 so `/bin/sh` fails in `rbash`, because of the slashes.
 
 ### Profile
 
-Start a remote shell
-with an unrestricted profile.
+Start Bash without its startup files.
+The one that sets the restricted `PATH`
+is usually only read by login shells,
+not when SSH runs a command.
 
 ```sh
 ssh user@{{< param "war.rhost" >}} -t "bash --noprofile"
@@ -357,7 +366,8 @@ ssh user@{{< param "war.rhost" >}} -t "bash --noprofile"
 
 ### Shellshock
 
-Only works on versions of Bash from before the September 2014 fixes (CVE-2014-6271),
+Only works on unpatched versions of Bash, up to 4.3
+([CVE-2014-6271](https://nvd.nist.gov/vuln/detail/CVE-2014-6271)),
 when SSH is set to force a command.
 
 ```sh
