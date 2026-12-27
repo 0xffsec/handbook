@@ -3,7 +3,7 @@
 {{ if and .GitInfo .Site.Params.BookRepo }}
   <div class="book-byline">
     {{- $date := partial "docs/date" (dict "Date" .GitInfo.AuthorDate.Local "Format" .Site.Params.BookDateFormat) -}}
-    By <a href="{{ .Site.Author.homepage }}" rel="author">{{ .Site.Author.name }}</a> and contributors · Last updated {{ $date }}
+    By <a href="{{ .Site.Author.homepage }}" rel="author">{{ .Site.Author.name }}</a> and <a href="{{ .Site.Params.BookRepo }}/graphs/contributors" target="_blank" rel="noopener">contributors</a> · Last updated {{ $date }}
   </div>
 {{ end }}
 
