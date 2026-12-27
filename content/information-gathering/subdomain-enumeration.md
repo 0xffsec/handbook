@@ -42,22 +42,22 @@ of the same organization.
 #### BBOT [^bbot]
 ```sh
 # subdomains
-bbot -t tesla.com -f subdomain-enum
+bbot -t {{< param "war.rdomain" >}} -p subdomain-enum
 
 # subdomains (passive only)
-bbot -t tesla.com -f subdomain-enum -rf passive
+bbot -t {{< param "war.rdomain" >}} -p subdomain-enum -rf passive
 
 # subdomains + port scan + web screenshots
-bbot -t tesla.com -f subdomain-enum -m naabu gowitness -n my_scan -o .
+bbot -t {{< param "war.rdomain" >}} -p subdomain-enum -m portscan gowitness -n my_scan -o .
 ```
 {{<details "Parameters">}}
 - `-t`: Target domain(s).
-- `-f`: Enable modules with these flags.
+- `-p`: Enable a preset.
 - `-rf passive`: Only enable passive modules.
 - `-m`: Enable individual modules.
 - `-n`: Name your scan (default: random name).
 - `-o`: Choose your output directory.
-- API keys go in ~/.config/bbot/secrets.yaml.
+- API keys go in `~/.config/bbot/secrets.yml`.
 {{</details>}}
 
 #### Amass [^amass]
@@ -189,15 +189,15 @@ Useful Wordlists:
 - [Commonspeak2](https://github.com/assetnote/commonspeak2-wordlists)
 
 #### BBOT [^bbot]
-Note: BBOT's massdns module automatically pulls an [up-to-date list of the latest public resolvers](https://github.com/blacklanternsecurity/public-dns-servers). It also brute-forces recursively based on mutations from the subdomains it finds. Run with `-f subdomain-enum` for best results.
+BBOT's `dnsbrute` module downloads an [up-to-date list of public resolvers](https://github.com/blacklanternsecurity/public-dns-servers) by default.
+For best results, run the full `subdomain-enum` preset, which also tries mutations of the subdomains it finds.
 ```sh
-bbot -t tesla.com -m massdns -c modules.massdns.wordlist=./all.txt modules.massdns.max_resolvers=1000
+bbot -t {{< param "war.rdomain" >}} -m dnsbrute -c modules.dnsbrute.wordlist=./subdomains.txt
 ```
 {{<details "Parameters">}}
 - `-t`: Target domain(s).
-- `-f`: Enables modules with these flags.
-- `-c modules.massdns.wordlist`: Massdns custom wordlist (can be either local file or URL) (default: `subdomains-top1million-5000.txt`)
-- `-c modules.massdns.max_resolvers`: Massdns resolvers (default: 500)
+- `-m`: Enable individual modules.
+- `-c modules.dnsbrute.wordlist`: Custom wordlist, as a local file or URL (default: `subdomains-top1million-5000.txt`).
 {{</details>}}
 
 #### Amass [^amass]
