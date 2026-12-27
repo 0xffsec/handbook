@@ -31,7 +31,7 @@ titleCaseStyle = "Go"
 
     BookLogo = '/images/logo.png'
     BookRepo = "https://github.com/0xffsec/handbook"
-    BookEditPath = 'edit/master/content'
+    BookEditPath = 'edit/master'
     BookSection = '/'
 
 [params.war]

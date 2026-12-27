@@ -3,8 +3,7 @@
 {{ if and .GitInfo .Site.Params.BookRepo }}
   <div class="book-byline">
     {{- $date := partial "docs/date" (dict "Date" .GitInfo.AuthorDate.Local "Format" .Site.Params.BookDateFormat) -}}
-    {{- $commitPath := default "commit" .Site.Params.BookCommitPath -}}
-    Last updated <a href="{{ .Site.Params.BookRepo }}/{{ $commitPath }}/{{ .GitInfo.Hash }}" target="_blank" rel="noopener">{{ $date }}</a> by <a href="{{ .Site.Author.homepage }}" rel="author">{{ .Site.Author.name }}</a>
+    By <a href="{{ .Site.Author.homepage }}" rel="author">{{ .Site.Author.name }}</a> and contributors · Last updated {{ $date }}
   </div>
 {{ end }}
 
