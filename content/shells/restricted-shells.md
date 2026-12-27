@@ -21,6 +21,7 @@ when it runs as `rbash` or with `-r`[^bash-restricted]:
 - Setting or unsetting the `SHELL`, `PATH`, `HISTFILE`, `ENV` or `BASH_ENV` variables.
 - Command names that contain slashes.
 - Filename containing a slash as an argument to the `.` and `history` built-in commands.
+- Using the `-p` option of the `.` built-in command.
 - Filename containing a slash as an argument to the `-p` option to the `hash` built-in command.
 - Importing function definitions from the shell environment at startup.
 - Parsing the value of `SHELLOPTS` from the shell environment at startup.
@@ -151,7 +152,7 @@ when the visual editor is called.
 export VISUAL=/bin/vi
 mail -s "subject" user@mail.com
 ```
-Start the visual editor with `~v` and [escape VIM](#vim).
+Start the visual editor with `~v` (`~~v` over SSH) and [escape VIM](#vim).
 
 ### Lynx[^lynx-doc]
 
@@ -317,10 +318,11 @@ without the restrictions of the shell.
 ### History Built-in
 
 `history -w` writes a file without using redirection.
-If the startup file
-that sets the restricted `PATH`
-is writable and in the current directory,
-it can replace it.[^oss-sec-history]
+If the current directory is writable
+and holds the startup file
+that sets the restricted `PATH`,
+it can replace it,
+even if the file belongs to root.[^oss-sec-history]
 
 ```sh
 history -c
@@ -361,7 +363,7 @@ is usually only read by login shells,
 not when SSH runs a command.
 
 ```sh
-ssh user@{{< param "war.rhost" >}} -t "bash --noprofile"
+ssh user@{{< param "war.rhost" >}} -t "bash --noprofile --norc"
 ```
 
 ### Shellshock
