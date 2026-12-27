@@ -11,6 +11,10 @@ enableRobotsTXT = true
 
 titleCaseStyle = "Go"
 
+[author]
+    name = "Max Rodrigo"
+    homepage = "https://www.maxrodrigo.com"
+
 [markup]
 [markup.highlight]
     style = "native"

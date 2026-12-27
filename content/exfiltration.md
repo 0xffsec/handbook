@@ -246,7 +246,7 @@ sudo packetWhisper.py
 
 ## Further Reading
 
-- [Python HTTPS Simple Server](https://www.maxrodrigo.com/notes/python-https-simple-server.html)
+- [Python HTTPS Simple Server](https://www.maxrodrigo.com/blog/python-https-simple-server)
 
 [^mitre-exfiltration]: “Exfiltration, Tactic TA0010 - Enterprise.” MITRE ATT&CK®, https://attack.mitre.org/tactics/TA0010/.
 [^cloakify]: TryCatchHCF. “TryCatchHCF/Cloakify: CloakifyFactory.” GitHub, https://github.com/TryCatchHCF/Cloakify.

@@ -25,6 +25,8 @@ and other resources
 and will be updated
 as new information is discovered.
 
+Written by [Max Rodrigo](https://www.maxrodrigo.com).
+
 If you find this useful,
 please give it a [star :star:](https://github.com/0xffsec/handbook)
 to show your support.\
