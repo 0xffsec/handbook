@@ -1,7 +1,7 @@
 ---
 menu: Upgrade to Full TTY
 title: Upgrade Simple Shells to Fully Interactive TTYs
-description: Upgrade a reverse shell to a full TTY with Python 3 or script, then fix Ctrl+C, tab completion, colors and the terminal size with stty.
+description: Upgrade a reverse shell to a full TTY with Python 3 or script, then use stty to get working Ctrl+C, tab completion and the right terminal size.
 weight: 402
 ---
 
@@ -9,13 +9,15 @@ weight: 402
 
 ## At a Glance
 
-More often than not, reverse, or bind shells are shells with limited interactive capabilities. Meaning no job control, no auto-completion, and, most important, poor signal handling: `Ctrl+C` kills the connection instead of the running command. To fully leverage the shell it is convenient to upgrade to an interactive TTY with extended features.
+More often than not, reverse, or bind shells are shells with limited interactive capabilities. Meaning no job control, no auto-completion, and, most important, poor signal handling: `Ctrl+C` stops the local listener, and the connection with it, instead of the running command. To fully leverage the shell it is convenient to upgrade to an interactive TTY with extended features.
+
+Run each step separately:
 
 ```sh
 # 1. Remote shell: spawn a TTY
 python3 -c 'import pty; pty.spawn("/bin/bash")'
 
-# 2. Press Ctrl+Z to background it, then in the local terminal
+# 2. Press Ctrl+Z to suspend the listener, then in the local terminal
 stty size
 stty raw -echo && fg
 
@@ -24,25 +26,25 @@ export TERM=xterm-256color
 stty rows 40 cols 132
 ```
 
-Replace `40` and `132` with the rows and columns printed by `stty size`.
+Replace `40` and `132` with the rows and columns printed by `stty size`, and `xterm-256color` with your local `$TERM` if it's different.
 
 {{<note>}}
-To check if the shell is a TTY shell use the `tty` command.
+To check if the shell is attached to a terminal use the `tty` command.
 {{</note>}}
 
 ## Spawn a TTY
 
-Any of these is enough for commands that require a terminal, like `sudo` or `ssh`. `Ctrl+C` still kills the connection until the [terminal is fully interactive](#fully-interactive-tty).
+Any of these is enough for commands that need a terminal to ask for a password, like `sudo` or `ssh`. `Ctrl+C` still closes the connection until the [terminal is fully interactive](#fully-interactive-tty).
 
 ### Python PTY Module [^python-pty-module]
 
-Spawn `/bin/bash` using [Python's PTY module](https://docs.python.org/3/library/pty.html), and connect the controlling shell with its standard I/O.
+Spawn `/bin/bash` using [Python's PTY module](https://docs.python.org/3/library/pty.html), and connect its terminal to the standard I/O of the current shell.
 
 ```sh
 python3 -c 'import pty; pty.spawn("/bin/bash")'
 ```
 
-Use `python` instead on older systems without `python3`.
+On older systems without `python3`, try `python`.
 
 ### Shell to Bash
 
@@ -54,27 +56,27 @@ SHELL=/bin/bash script -q /dev/null
 
 ## Fully Interactive TTY
 
-Background the current remote shell (`^Z`), check the size of the **local** terminal, update its line settings with `stty`[^stty] and bring the remote shell back.
+Suspend the listener (`^Z`) to return to the local shell, check the size of the **local** terminal, update its line settings with `stty`[^stty] and bring the remote shell back.
 
 ```sh
 stty size
 stty raw -echo && fg
 ```
 
-Keep `stty raw -echo` and `fg` on the same line. In zsh, the default shell in Kali and macOS, `fg` doesn't run if it's entered separately.
+Keep `stty raw -echo` and `fg` on the same line. In zsh, the default shell in Kali and macOS, entering them separately changes the terminal settings in between, and `Enter` stops working.
 
-Press `Enter` to get the prompt back, then set the terminal type and size in the remote shell. Without them the size is `0 0`, and full-screen programs like `vim` or `less` don't display properly.
+Press `Enter` to get the prompt back, then set the terminal type and size in the remote shell. The size usually starts at `0 0`, and full-screen programs like `vim` or `less` need both to display properly.
 
 ```sh
 export TERM=xterm-256color
 stty rows 40 cols 132
 ```
 
-If the output is still misaligned, run `reset`. It needs `TERM` to be set, otherwise it fails with `unknown terminal type`.
+If the output is still misaligned, run `reset`. Set `TERM` first, otherwise it may fail with `unknown terminal type`.
 
 ### Exit the Shell
 
-After `exit`, the local terminal is still in raw mode. If `Enter` stops working, press `Ctrl+J` instead. Once back in the local shell, restore the terminal.
+The first `exit` closes the TTY and returns to the original remote shell. The local terminal is still in raw mode, so `Enter` doesn't work there: type `exit` again and press `Ctrl+J`. Back in the local shell, restore the terminal.
 
 ```sh
 stty sane
@@ -82,7 +84,7 @@ stty sane
 
 ## Socat [^socat]
 
-If `socat` is available on both ends, it provides an interactive TTY from the start.
+If `socat` is available on both ends, it provides an interactive TTY from the start. Check the local terminal size with `stty size` before starting the listener.
 
 Listener:
 
