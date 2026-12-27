@@ -1,7 +1,7 @@
 ---
 menu: "Subdomain Enumeration"
 title: "Subdomain Enumeration: The Ultimate Guide"
-description: "The ultimate subdomain enumeration guide for bugbounty and security assestments."
+description: "How to enumerate subdomains with subfinder, Amass, BBOT, crt.sh, gobuster and massdns: passive and active techniques, with commands for each."
 ---
 
 # Subdomain Enumeration
@@ -11,7 +11,7 @@ description: "The ultimate subdomain enumeration guide for bugbounty and securit
 Sub-domain enumeration is
 the process of finding sub-domains
 for one or more domains.
-It helps to broader the attack surface,
+It helps to broaden the attack surface,
 find hidden applications,
 and forgotten subdomains.
 
@@ -34,8 +34,8 @@ of the same organization.
 
 - [Brute Force Enumeration](#brute-force-enumeration)
 - [Zone Transfer](#zone-transfer)
-- [DNS Records](#dns-records)
-- [Content Security Policy (CSP) Header](#content-security-policy-csp-header)
+- [DNS Records](#dns)
+- [Content Security Policy (CSP) Header](#content-security-policy-csp)
 
 ## Tools
 
@@ -60,20 +60,38 @@ bbot -t {{< param "war.rdomain" >}} -p subdomain-enum -m portscan gowitness -n m
 - API keys go in `~/.config/bbot/secrets.yml`.
 {{</details>}}
 
-#### Amass [^amass]
+#### subfinder [^subfinder]
 ```sh
-amass enum -passive -d {{< param "war.rdomain" >}} -o results.txt
+subfinder -d {{< param "war.rdomain" >}} -all -o results.txt
 ```
 {{<details "Parameters">}}
-- `--passive`: Disable DNS resolution names and dependent features.
+- `-d`: Domains to find subdomains for.
+- `-all`: Use all sources (slower).
+- `-o`: File to write output to.
+- `-nW`: Only show subdomains that resolve.
+- API keys go in `~/.config/subfinder/provider-config.yaml`.
+{{</details>}}
+
+#### Amass [^amass]
+```sh
+# collect
+amass enum -d {{< param "war.rdomain" >}}
+
+# print the results
+amass subs -names -d {{< param "war.rdomain" >}} -o results.txt
+```
+{{<details "Parameters">}}
 - `-d`: Domain names separated by commas.
+- `-names`: Print only the discovered names.
 - `-o`: Path to the text file containing terminal `stdout`/`stderr`.
 {{</details>}}
 
-#### sublist3r [^sublist3r]
-```sh
-sublist3r -d {{< param "war.rdomain" >}}
-```
+{{<note>}}
+Since version 5, `amass enum` is passive by default
+and stores what it finds in a database.
+Use `amass subs` to read it.
+{{</note>}}
+
 ## Certificate Transparency
 
 Certificate Transparency (CT) is an Internet security standard
@@ -87,9 +105,20 @@ or maliciously issued certificates.[^certificate-transparency]
 Some CT Logs search engines:
 
 - https://crt.sh/
-- https://censys.io/
-- https://developers.facebook.com/tools/ct/
-- https://google.com/transparencyreport/https/ct/
+- https://platform.censys.io/
+- [More CT monitors](https://certificate.transparency.dev/monitors/)
+
+#### `crt.sh` JSON Interface
+
+```sh
+curl -s 'https://crt.sh/?q={{< param "war.rdomain" >}}&output=json' | jq -r '.[].name_value' | sed 's/^\*\.//' | sort -u
+```
+
+{{<note>}}
+crt.sh is often overloaded.
+If the output is empty, try again
+or use the [PostgreSQL interface](#crtsh-postgresql-interface).
+{{</note>}}
 
 #### massdns [^massdns]
 ```sh
@@ -106,12 +135,9 @@ Some CT Logs search engines:
 ```sh
 #!/bin/sh
 
-query="SELECT ci.NAME_VALUE NAME_VALUE FROM certificate_identity ci WHERE ci.NAME_TYPE = 'dNSName' AND reverse(lower(ci.NAME_VALUE)) LIKE reverse(lower('%.$1'));"
+query="SELECT DISTINCT NAME_VALUE FROM certificate_and_identities cai WHERE plainto_tsquery('certwatch', '$1') @@ identities(cai.CERTIFICATE) AND cai.NAME_VALUE ILIKE '%.$1';"
 
-(echo $1; echo $query | \
-    psql -t -h crt.sh -p 5432 -U guest certwatch | \
-    sed -e 's:^ *::g' -e 's:^*\.::g' -e '/^$/d' | \
-    sed -e 's:*.::g';) | sort -u
+echo "$query" | psql -t -A -h crt.sh -p 5432 -U guest certwatch | sed 's/^\*\.//' | sort -u
 ```
 
 ## Google Dorking
@@ -164,9 +190,9 @@ true | openssl s_client -connect {{< param "war.rdomain" >}}:443 2>/dev/null | o
 ```
 {{<details "Parameters">}}
 - `s_client`:  SSL/TLS client program.
-- `x509`: output a [x590 structure](https://en.wikipedia.org/wiki/X.509) instead of a certificate request.
+- `x509`: output an [X.509 structure](https://en.wikipedia.org/wiki/X.509) instead of a certificate request.
 - `-noout`: Inhibits the output of the encoded version of the parameters.
-- `-text`: Prints out the EC parameters in human readable form.
+- `-text`: Print the certificate in human readable form.
 {{</details>}}
 
 
@@ -177,7 +203,9 @@ the responses to DNS requests
 for all forward DNS names
 known by [Rapid7's Project Sonar](https://www.rapid7.com/research/project-sonar/).
 
-[Download Rapid7 Forward DNS datasets](https://opendata.rapid7.com/sonar.fdns_v2/).
+The [Forward DNS dataset](https://sonardata.rapid7.com/sonar.fdns_v2/)
+is no longer public.
+It requires [commercial access](https://sonardata.rapid7.com/about/).
 
 
 ## Brute Force Enumeration
@@ -202,7 +230,8 @@ bbot -t {{< param "war.rdomain" >}} -m dnsbrute -c modules.dnsbrute.wordlist=./s
 
 #### Amass [^amass]
 ```sh
-amass enum -brute -w subdomains.txt -d {{< param "war.rdomain" >}} -o results.txt
+amass enum -brute -w subdomains.txt -d {{< param "war.rdomain" >}}
+amass subs -names -d {{< param "war.rdomain" >}} -o results.txt
 ```
 {{<details "Parameters">}}
 - `-brute`: Execute brute forcing after searches.
@@ -213,7 +242,7 @@ amass enum -brute -w subdomains.txt -d {{< param "war.rdomain" >}} -o results.tx
 
 #### massdns [^massdns]
 ```sh
-./scripts/subbrute.py subdomains.txt {{< param "war.rdomain" >}} | ./bin/massdns -r ./lists/resolvers.txt -o S -w results.txt
+./scripts/subbrute.py {{< param "war.rdomain" >}} subdomains.txt | ./bin/massdns -r ./lists/resolvers.txt -o S -w results.txt
 ```
 {{<details "Parameters">}}
 - `-r`: Text file containing DNS resolvers.
@@ -223,11 +252,11 @@ amass enum -brute -w subdomains.txt -d {{< param "war.rdomain" >}} -o results.tx
 
 #### gobuster [^gobuster]
 ```sh
-gobuster dns -t 30 -w subdomains.txt -d {{< param "war.rdomain" >}}
+gobuster dns -t 30 -w subdomains.txt --domain {{< param "war.rdomain" >}}
 ```
 {{<details "Parameters">}}
 - `dns`: DNS subdomain bruteforcing mode.
-- `-d`: target domain.
+- `--domain`: target domain. Before version 3.7, use `-d`.
 - `-t <n>`: number of concurrent threads (default 10).
 - `-w <wordlist>`: path to the wordlist.
 {{</details>}}
@@ -250,7 +279,7 @@ More under DNS Service Enumeration [Zone Transfers]({{< ref "dns#zone-transfer" 
 
 #### dnsrecon [^dnsrecon]
 ```sh
-dnsrecon -a -d tesla.com
+dnsrecon -a -d {{< param "war.rdomain" >}}
 ```
 {{<details "Parameters">}}
 - `-a`: Perform AXFR with standard enumeration.
@@ -282,7 +311,20 @@ and information about running services.
 
 #### dig
 ```sh
-dig +short -x `dig +short {{< param "war.rdomain" >}}`
+dig +short CNAME www.{{< param "war.rdomain" >}}
+```
+{{<details "Parameters">}}
+- `+short`: Provide a terse answer.
+{{</details>}}
+
+### Reverse DNS
+
+A PTR record maps an IP address back to a name,
+which may reveal other hosts of the same organization.
+
+#### dig
+```sh
+dig +short -x `dig +short {{< param "war.rdomain" >}} | head -1`
 ```
 {{<details "Parameters">}}
 - `+short`: Provide a terse answer.
@@ -338,12 +380,12 @@ curl -I -s -L https://www.maxrodrigo.com | grep -iE 'Content-Security|CSP'
 
 ## Further Reading
 
-- [What is Certificate Transparency](https://www.certificate-transparency.org/what-is-ct)
-- [The Art of Subdomain Enumeration](https://appsecco.com/books/subdomain-enumeration/)
+- [How Certificate Transparency Works](https://certificate.transparency.dev/howctworks/)
+- [The Art of Subdomain Enumeration](https://github.com/appsecco/the-art-of-subdomain-enumeration)
 - [How AXFR Protocol Works](https://cr.yp.to/djbdns/axfr-notes.html)
-- [OSINT Through Sender Policy Framework (SPF) Records](https://blog.rapid7.com/2015/02/23/osint-through-sender-policy-framework-spf-records/)
+- [OSINT Through Sender Policy Framework (SPF) Records](https://web.archive.org/web/2020/https://blog.rapid7.com/2015/02/23/osint-through-sender-policy-framework-spf-records/)
 
-[^certificate-transparency]: “What Is Certificate Transparency?” Certificate Transparency, https://www.certificate-transparency.org/what-is-ct.
+[^certificate-transparency]: “How CT Works.” Certificate Transparency, https://certificate.transparency.dev/howctworks/.
 [^vt-passive-dns]: “VirusTotal += Passive DNS Replication .” VirusTotal Blog, https://blog.virustotal.com/2013/04/virustotal-passive-dns-replication.html.
 [^openssl-san]: OpenSSL Foundation, Inc. “X509v3_config.” OpenSSL, https://www.openssl.org/docs/manmaster/man5/x509v3_config.html#Subject-Alternative-Name.
 [^openssl]: OpenSSL Foundation, Inc. “/Docs/Manmaster/Man1/Openssl.Html.” OpenSSL.Org, https://www.openssl.org/docs/manmaster/man1/openssl.html.
@@ -351,6 +393,6 @@ curl -I -s -L https://www.maxrodrigo.com | grep -iE 'Content-Security|CSP'
 [^gobuster]: Reeves, OJ. “GitHub - OJ/Gobuster.” GitHub, https://github.com/OJ/gobuster.
 [^massdns]: blechschmidt. “GitHub - Blechschmidt/Massdns: A High-Performance DNS Stub Resolver for Bulk Lookups and Reconnaissance.” GitHub, https://github.com/blechschmidt/massdns.
 [^dnsrecon]: darkoperator. “GitHub - Darkoperator/Dnsrecon: DNS Enumeration Script.” GitHub, https://github.com/darkoperator/dnsrecon.
-[^sublist3r]: aboul3la. “GitHub - Aboul3la/Sublist3r: Fast Subdomains Enumeration Tool for Penetration Testers.” GitHub, https://github.com/aboul3la/Sublist3r.
-[^amass]: “GitHub - OWASP/Amass: In-Depth Attack Surface Mapping and Asset Discovery.” GitHub, https://github.com/OWASP/Amass.
+[^subfinder]: “Subfinder: Fast Passive Subdomain Enumeration Tool.” GitHub, https://github.com/projectdiscovery/subfinder.
+[^amass]: “GitHub - OWASP/Amass: In-Depth Attack Surface Mapping and Asset Discovery.” GitHub, https://github.com/owasp-amass/amass.
 [^bbot]: “GitHub - blacklanternsecurity/bbot: OSINT automation for hackers.” GitHub, https://github.com/blacklanternsecurity/bbot.
