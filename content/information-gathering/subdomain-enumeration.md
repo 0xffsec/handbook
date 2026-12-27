@@ -371,7 +371,7 @@ they are `X-Content-Security-Policy` and `X-Webkit-CSP`
 
 #### curl
 ```sh
-curl -s -L -D - -o /dev/null https://www.maxrodrigo.com | grep -iE '^(x-)?(content-security-policy|webkit-csp)'
+curl -s -L -D - -o /dev/null https://{{< param "war.rdomain" >}} | grep -iE '^(x-)?(content-security-policy|webkit-csp)'
 ```
 {{<details "Parameters">}}
 - `-D -`: Print the headers.
