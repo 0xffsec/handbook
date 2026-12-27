@@ -33,7 +33,7 @@ draft: true
 
   - [Brute Force Enumeration]({{< ref "subdomain-enumeration#brute-force-enumeration" >}})
   - [DNS]({{< ref "subdomain-enumeration#dns" >}})
-  - [Content Security Policy (CSP) Header]({{< ref "subdomain-enumeration#content-security-policy-csp-header" >}})
+  - [Content Security Policy (CSP) Header]({{< ref "subdomain-enumeration#content-security-policy-csp" >}})
 
 ## Further Reading
 
