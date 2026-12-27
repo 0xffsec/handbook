@@ -89,7 +89,7 @@ amass subs -names -d {{< param "war.rdomain" >}} -o results.txt
 {{<note>}}
 By default, `amass enum` uses passive sources
 and resolves the names it finds.
-Since version 5, it stores the results in a database.
+Since version 5, it only stores the results in a database.
 Use `amass subs` to read it.
 {{</note>}}
 
@@ -99,8 +99,8 @@ Certificate Transparency (CT) is an open framework
 for monitoring and auditing digital certificates.
 It creates a system of public logs
 to record certificates.
-Browsers require it for publicly trusted ones,
-allowing efficient identification of mistakenly
+Browsers require it for publicly trusted ones.
+This helps identify mistakenly
 or maliciously issued certificates.[^certificate-transparency]
 
 Some CT Logs search engines:
@@ -201,7 +201,7 @@ openssl s_client -connect {{< param "war.rdomain" >}}:443 -servername {{< param 
 - `-servername`: Name to request, for servers with several certificates.
 - `x509`: Read the [X.509 certificate](https://en.wikipedia.org/wiki/X.509).
 - `-noout`: Don't print the encoded certificate.
-- `-ext`: Print only this extension.
+- `-ext`: Print only this extension. Not available in LibreSSL.
 {{</details>}}
 
 

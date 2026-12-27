@@ -37,7 +37,7 @@ or Winsock,
 to establish communications
 between the client and the server.
 Services are reached over TCP, UDP, HTTP,
-or SMB, using named pipes in the `IPC$` share.
+or SMB (named pipes in the `IPC$` share).
 
 Port 135 is the starting point.
 The endpoint mapper listening on it
@@ -116,6 +116,7 @@ The script connects over SMBv1,
 which clean installs of current Windows versions [don't include](https://learn.microsoft.com/en-us/windows-server/storage/file-server/troubleshoot/smbv1-not-installed-by-default-in-windows).
 If it fails with `Could not negotiate a connection`,
 try `rpcdump.py` instead.
+On Samba, it may find no endpoints even when there are some.
 {{</note>}}
 
 ## Query RPC

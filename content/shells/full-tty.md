@@ -26,7 +26,7 @@ export TERM=xterm-256color
 stty rows 40 cols 132
 ```
 
-Replace `40` and `132` with the rows and columns printed by `stty size`, and `xterm-256color` with your local `$TERM` if it's different.
+Replace `40` and `132` with the rows and columns printed by `stty size`, and keep `xterm-256color` unless your local `$TERM` is different and the remote host knows it.
 
 {{<note>}}
 To check if the shell is attached to a terminal use the `tty` command.
@@ -76,7 +76,7 @@ If the output is still misaligned, run `reset`. Set `TERM` first, otherwise it m
 
 ### Exit the Shell
 
-The first `exit` closes the TTY and returns to the original remote shell. The local terminal is still in raw mode, so `Enter` doesn't work there: type `exit` again and press `Ctrl+J`. Back in the local shell, restore the terminal.
+The first `exit` closes the TTY and returns to the original remote shell. The local terminal is still in raw mode, so `Enter` may not work there: type `exit` again and press `Ctrl+J`. If it hangs, press `Ctrl+J` once more. Back in the local shell, restore the terminal.
 
 ```sh
 stty sane
