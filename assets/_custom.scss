@@ -74,3 +74,13 @@ h2.book-brand{
   padding: 1rem;
   font-size: $font-size-14;
 }
+
+.book-author {
+  color: var(--gray-500);
+  font-size: $font-size-12;
+  text-align: right;
+
+  a, a:visited {
+    color: inherit;
+  }
+}
