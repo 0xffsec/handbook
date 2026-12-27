@@ -18,11 +18,6 @@ jobs:
     - name: Genearte Index Page
       run: cat ./README.md >> ./content/_index.md
 
-    - name: Setup Node
-      uses: actions/setup-node@v1
-      with:
-        node-version: 10.x
-
     - name: Setup Hugo
       uses: peaceiris/actions-hugo@v2
       with:
