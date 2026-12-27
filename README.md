@@ -25,6 +25,9 @@ and other resources
 and will be updated
 as new information is discovered.
 
+Created by [Max Rodrigo](https://www.maxrodrigo.com),
+with help from [our contributors](https://github.com/0xffsec/handbook/graphs/contributors).
+
 If you find this useful,
 please give it a [star :star:](https://github.com/0xffsec/handbook)
 to show your support.\

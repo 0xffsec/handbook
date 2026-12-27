@@ -11,6 +11,10 @@ enableRobotsTXT = true
 
 titleCaseStyle = "Go"
 
+[author]
+    name = "Max Rodrigo"
+    homepage = "https://www.maxrodrigo.com"
+
 [markup]
 [markup.highlight]
     style = "native"
@@ -27,7 +31,7 @@ titleCaseStyle = "Go"
 
     BookLogo = '/images/logo.png'
     BookRepo = "https://github.com/0xffsec/handbook"
-    BookEditPath = 'edit/master/content'
+    BookEditPath = 'edit/master'
     BookSection = '/'
 
 [params.war]

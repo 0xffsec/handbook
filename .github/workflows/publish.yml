@@ -13,6 +13,7 @@ jobs:
       uses: actions/checkout@v2
       with:
         submodules: true
+        fetch-depth: 0 # page dates come from each file's git history
 
     - name: Genearte Index Page
       run: cat ./README.md >> ./content/_index.md
