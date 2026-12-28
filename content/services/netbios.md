@@ -15,8 +15,7 @@ weight: 137
 - NetBIOS Session Service: TCP/139
 {{</highlight>}}
 
-NetBIOS is a non-routable service
-that allows applications and computers
+NetBIOS allows applications and computers
 to communicate over a local area network (LAN).
 
 As an API,
@@ -24,6 +23,9 @@ NetBIOS relies on network protocols to communicate.
 In modern networks,
 NetBIOS runs over TCP/IP via the NetBIOS over TCP/IP protocol
 or NBT.[^wiki-netbios]
+NBT packets can be routed,
+but the broadcasts used to find names
+stay in the local network.
 
 NetBIOS provides three distinct services:
 - Name Service (NetBIOS-NS) for name registration and resolution.
@@ -52,10 +54,11 @@ as a NetBIOS Suffix.
 This suffix,
 aka NetBIOS End Character (endchar),
 describes the service or name record type.[^ms-names]
-See [NetBIOS Suffixes](#netbios-suffixes).
+See [NetBIOS Suffixes](#netbios-suffixes-mcnab-nsa).
 
 In NBT,
 NetBIOS-NS runs on UDP port 137.
+The standard also allows TCP port 137.[^rfc-1002]
 
 #### Datagram Distribution Service
 
@@ -80,10 +83,11 @@ Sessions are full-duplex,
 sequenced,
 and reliable.[^rfc-1001]
 
-The service facilitates authentication
-and provides access to shared resources,
+It can carry [SMB]({{< ref "smb" >}}),
+which handles authentication
+and access to shared resources,
 such as files and printers.
-It is where [NULL Sessions]({{< ref "smb#null-session" >}}) are established.
+[NULL Sessions]({{< ref "smb#null-session" >}}) are also part of SMB.
 
 In NBT,
 NetBIOS-SSN runs on TCP port 139.
@@ -99,7 +103,7 @@ nmblookup -A {{< param "war.rhost" >}}
 {{</details>}}
 
 The output lists the names registered by the host,
-with their [suffixes](#netbios-suffixes):
+with their [suffixes](#netbios-suffixes-mcnab-nsa):
 
 ```text
 FILESRV         <00> -         B <ACTIVE>
@@ -108,7 +112,7 @@ LAB             <00> - <GROUP> B <ACTIVE>
 ```
 
 `FILESRV` is the computer name,
-`<20>` means it shares files,
+`<20>` means it registered as a file server,
 and `LAB` is its domain or workgroup.
 
 Find the IP address of a name on the local network:
@@ -116,6 +120,12 @@ Find the IP address of a name on the local network:
 ```sh
 nmblookup FILESRV
 ```
+
+{{<note>}}
+Recent Ubuntu versions disable NetBIOS in Samba,
+and the lookup fails.
+Add `--option='disable netbios=no'`.
+{{</note>}}
 
 #### nbtscan [^nbtscan]
 ```sh
@@ -128,7 +138,7 @@ nbtscan -v -h {{< param "war.rhost" >}}
 {{<details "Parameters">}}
 - `-v`: Print all the names received from each host.
 - `-h`: Print the service instead of the suffix. Only with `-v`.
-- `-r`: Use local port 137, for very old hosts that only reply to it. Requires root.
+- `-r`: Use local port 137, for very old hosts that only reply to it. Usually requires root.
 {{</details>}}
 
 #### [nbstat](https://nmap.org/nsedoc/scripts/nbstat.html) NSE Script
@@ -148,13 +158,14 @@ Refer to [Exploits Search]({{< ref "exploits-search">}})
 
 The suffix is in hexadecimal.
 The type is `U` for unique names
-and `G` for group names, shared by several hosts.[^ms-suffixes]
+and `G` for group names, shared by several hosts.
+Many of these services are no longer in use.[^ms-suffixes]
 
 | Name                 | Suffix | Type | Service                                |
 | -------------------- | ------ | ---- | -------------------------------------- |
 | `<computername>`     | 00     | U    | Workstation                            |
 | `<computername>`     | 01     | U    | Messenger                              |
-| `<\\--__MSBROWSE__>` | 01     | G    | Master Browser                         |
+| `[01][02]__MSBROWSE__[02]` | 01     | G    | Master Browser                         |
 | `<computername>`     | 03     | U    | Messenger                              |
 | `<computername>`     | 06     | U    | RAS Server                             |
 | `<computername>`     | 1F     | U    | NetDDE                                 |
@@ -199,5 +210,6 @@ and `G` for group names, shared by several hosts.[^ms-suffixes]
 [^ms-brws]: “[MS-BRWS]: Common Internet File System (CIFS) Browser Protocol.” Microsoft Learn, https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-brws/3cfbad92-09b3-4abc-808f-c6f6347d5677.
 [^mcnab-nsa]: McNab, Chris. Network Security Assessment. “O’Reilly Media, Inc.,” 2007, p. 195.
 [^rfc-1001]: “RFC 1001 - Protocol Standard for a NetBIOS Service on a TCP/UDP Transport: Concepts and Methods.” IETF Tools, https://www.rfc-editor.org/rfc/rfc1001.
+[^rfc-1002]: “RFC 1002 - Protocol Standard for a NetBIOS Service on a TCP/UDP Transport: Detailed Specifications.” RFC Editor, https://www.rfc-editor.org/rfc/rfc1002.
 [^nmblookup]: “Nmblookup.” Samba - Opening Windows to a Wider World, https://www.samba.org/samba/docs/current/man-html/nmblookup.1.html.
 [^nbtscan]: “Nbtscan: Scan Networks Searching for NetBIOS Information.” GitHub, https://github.com/resurrecting-open-source-projects/nbtscan.
