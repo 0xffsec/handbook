@@ -27,12 +27,12 @@ of the same organization.
 - [Google Dorking](#google-dorking)
 - [DNS Aggregators](#dns-aggregators)
 - [ASN Enumeration](#asn-enumeration)
-- [Subject Alternate Name (SAN)](#subject-alternate-name-san)
 - [Rapid7 Forward DNS dataset](#rapid7-forward-dns-dataset)
 
 #### Active Enumeration
 
 - [Brute Force Enumeration](#brute-force-enumeration)
+- [Subject Alternate Name (SAN)](#subject-alternate-name-san)
 - [Zone Transfer](#zone-transfer)
 - [DNS Records](#dns)
 - [Content Security Policy (CSP) Header](#content-security-policy-csp)
@@ -44,7 +44,7 @@ of the same organization.
 # subdomains
 bbot -t {{< param "war.rdomain" >}} -p subdomain-enum
 
-# subdomains (passive only)
+# subdomains (passive modules only, names are still resolved)
 bbot -t {{< param "war.rdomain" >}} -p subdomain-enum -rf passive
 
 # subdomains + port scan + web screenshots
@@ -83,23 +83,24 @@ amass subs -names -d {{< param "war.rdomain" >}} -o results.txt
 {{<details "Parameters">}}
 - `-d`: Domain names separated by commas.
 - `-names`: Print only the discovered names.
-- `-o`: Path to the text file containing terminal `stdout`/`stderr`.
+- `-o`: Write the discovered names to this file.
 {{</details>}}
 
 {{<note>}}
-Since version 5, `amass enum` is passive by default
-and stores what it finds in a database.
+By default, `amass enum` uses passive sources
+and resolves the names it finds.
+Since version 5, it only stores the results in a database.
 Use `amass subs` to read it.
 {{</note>}}
 
 ## Certificate Transparency
 
-Certificate Transparency (CT) is an Internet security standard
-and open-source framework
+Certificate Transparency (CT) is an open framework
 for monitoring and auditing digital certificates.
 It creates a system of public logs
-to record all certificates issued by publicly trusted CAs,
-allowing efficient identification of mistakenly
+to record certificates.
+Browsers require it for publicly trusted ones.
+This helps identify mistakenly
 or maliciously issued certificates.[^certificate-transparency]
 
 Some CT Logs search engines:
@@ -111,12 +112,12 @@ Some CT Logs search engines:
 #### `crt.sh` JSON Interface
 
 ```sh
-curl -s 'https://crt.sh/?q={{< param "war.rdomain" >}}&output=json' | jq -r '.[].name_value' | sed 's/^\*\.//' | sort -u
+curl -fsS 'https://crt.sh/?q={{< param "war.rdomain" >}}&output=json' | jq -r '.[].name_value' | sed 's/^\*\.//' | grep -iE '^([a-z0-9_-]+\.)*{{< param "war.rdomain" >}}$' | sort -u
 ```
 
 {{<note>}}
 crt.sh is often overloaded.
-If the output is empty, try again
+If it returns an error, try again
 or use the [PostgreSQL interface](#crtsh-postgresql-interface).
 {{</note>}}
 
@@ -135,22 +136,29 @@ or use the [PostgreSQL interface](#crtsh-postgresql-interface).
 ```sh
 #!/bin/sh
 
-query="SELECT DISTINCT NAME_VALUE FROM certificate_and_identities cai WHERE plainto_tsquery('certwatch', '$1') @@ identities(cai.CERTIFICATE) AND cai.NAME_VALUE ILIKE '%.$1';"
+query="SELECT DISTINCT lower(NAME_VALUE) FROM certificate_and_identities cai
+  WHERE plainto_tsquery('certwatch', :'domain') @@ identities(cai.CERTIFICATE)
+  AND cai.NAME_TYPE = 'san:dNSName'
+  AND cai.NAME_VALUE ILIKE '%.' || :'domain';"
 
-echo "$query" | psql -t -A -h crt.sh -p 5432 -U guest certwatch | sed 's/^\*\.//' | sort -u
+echo "$query" | psql -t -A -h crt.sh -p 5432 -U guest -v domain="$1" certwatch | sed 's/^\*\.//' | sort -u
+```
+
+Save it as `crtsh.sh` and pass the domain:
+
+```sh
+sh crtsh.sh {{< param "war.rdomain" >}}
 ```
 
 ## Google Dorking
 
 Use the `site:` operator to filter
 results for the given domain.
-Generally,
-"`*`" matches any token,
-meaning,
-an entire term without spaces.
+It includes subdomains.
+Exclude the ones you already know with `-site:`.
 
 ```text
-site:*.{{< param "war.rdomain" >}}
+site:{{< param "war.rdomain" >}} -site:www.{{< param "war.rdomain" >}}
 ```
 
 {{<note>}}
@@ -186,13 +194,14 @@ and more.
 
 #### OpenSSL [^openssl]
 ```sh
-true | openssl s_client -connect {{< param "war.rdomain" >}}:443 2>/dev/null | openssl x509 -noout -text  | perl -l -0777 -ne '@names=/\bDNS:([^\s,]+)/g; print join("\n", sort @names);'
+openssl s_client -connect {{< param "war.rdomain" >}}:443 -servername {{< param "war.rdomain" >}} </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName
 ```
 {{<details "Parameters">}}
-- `s_client`:  SSL/TLS client program.
-- `x509`: output an [X.509 structure](https://en.wikipedia.org/wiki/X.509) instead of a certificate request.
-- `-noout`: Inhibits the output of the encoded version of the parameters.
-- `-text`: Print the certificate in human readable form.
+- `s_client`: SSL/TLS client program.
+- `-servername`: Name to request, for servers with several certificates.
+- `x509`: Read the [X.509 certificate](https://en.wikipedia.org/wiki/X.509).
+- `-noout`: Don't print the encoded certificate.
+- `-ext`: Print only this extension. Not available in LibreSSL.
 {{</details>}}
 
 
@@ -226,18 +235,6 @@ bbot -t {{< param "war.rdomain" >}} -m dnsbrute -c modules.dnsbrute.wordlist=./s
 - `-t`: Target domain(s).
 - `-m`: Enable individual modules.
 - `-c modules.dnsbrute.wordlist`: Custom wordlist, as a local file or URL (default: `subdomains-top1million-5000.txt`).
-{{</details>}}
-
-#### Amass [^amass]
-```sh
-amass enum -brute -w subdomains.txt -d {{< param "war.rdomain" >}}
-amass subs -names -d {{< param "war.rdomain" >}} -o results.txt
-```
-{{<details "Parameters">}}
-- `-brute`: Execute brute forcing after searches.
-- `-w`: Path to wordlist file.
-- `-d`: Domain names separated by commas.
-- `-o`: Path to the text file containing terminal `stdout`/`stderr`.
 {{</details>}}
 
 #### massdns [^massdns]
@@ -294,7 +291,7 @@ dig axfr @ns1.{{< param "war.rdomain" >}} {{< param "war.rdomain" >}}
 {{<details "Parameters">}}
 - `axfr`: initiate an *AXFR* zone transfer query.
 - `@ns1.{{< param "war.rdomain" >}}`: name or IP of the server to query.
-- `{{< param "war.rdomain" >}}`: name of the resource record that is to be looked up.
+- `{{< param "war.rdomain" >}}`: zone to transfer.
 {{</details>}}
 
 
@@ -322,9 +319,13 @@ dig +short CNAME www.{{< param "war.rdomain" >}}
 A PTR record maps an IP address back to a name,
 which may reveal other hosts of the same organization.
 
-#### dig
+#### dig {#reverse-dig}
 ```sh
-dig +short -x `dig +short {{< param "war.rdomain" >}} | head -1`
+# get the address
+dig +short A {{< param "war.rdomain" >}}
+
+# look up its name
+dig +short -x 192.0.2.10
 ```
 {{<details "Parameters">}}
 - `+short`: Provide a terse answer.
@@ -370,10 +371,11 @@ they are `X-Content-Security-Policy` and `X-Webkit-CSP`
 
 #### curl
 ```sh
-curl -I -s -L https://www.maxrodrigo.com | grep -iE 'Content-Security|CSP'
+curl -s -L -D - -o /dev/null https://{{< param "war.rdomain" >}} | grep -iE '^(x-)?(content-security-policy|webkit-csp)'
 ```
 {{<details "Parameters">}}
-- `-I`: Fetch the headers only.
+- `-D -`: Print the headers.
+- `-o /dev/null`: Discard the body.
 - `-s`: Quiet mode.
 - `-L`: Follow 3XX redirections.
 {{</details>}}

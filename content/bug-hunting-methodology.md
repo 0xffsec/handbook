@@ -26,12 +26,12 @@ draft: true
   - [Google Dorking]({{< ref "subdomain-enumeration#google-dorking" >}})
   - [DNS Aggregators]({{< ref "subdomain-enumeration#dns-aggregators" >}})
   - [ASN Enumeration]({{< ref "subdomain-enumeration#asn-enumeration" >}})
-  - [Subject Alternate Name (SAN)]({{< ref "subdomain-enumeration#subject-alternate-name-san" >}})
   - [Rapid7 Forward DNS dataset]({{< ref "subdomain-enumeration#rapid7-forward-dns-dataset" >}})
 
 ### Active Subdomain Enumeration
 
   - [Brute Force Enumeration]({{< ref "subdomain-enumeration#brute-force-enumeration" >}})
+  - [Subject Alternate Name (SAN)]({{< ref "subdomain-enumeration#subject-alternate-name-san" >}})
   - [DNS]({{< ref "subdomain-enumeration#dns" >}})
   - [Content Security Policy (CSP) Header]({{< ref "subdomain-enumeration#content-security-policy-csp" >}})
 

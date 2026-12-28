@@ -11,8 +11,8 @@ weight: 135
 {{<highlight>}}
 **Default Ports**:
 - RPC Endpoint Mapper: 135
-- RPC over HTTP: 593
-- Services with dynamic ports: 49152-65535
+- RPC Endpoint Mapper over HTTP: 593
+- Services with dynamic ports: 49152-65535 (1025-5000 before Windows Vista and Server 2008)
 {{</highlight>}}
 
 MSRPC (Microsoft Remote Procedure Call)
@@ -36,31 +36,30 @@ such as named pipes,
 or Winsock,
 to establish communications
 between the client and the server.
-Along with `IPC$` transport,
-TCP, UDP, and HTTP
-are used to provide access to services.
+Services are reached over TCP, UDP, HTTP,
+or SMB (named pipes in the `IPC$` share).
 
 Port 135 is the starting point.
 The endpoint mapper listening on it
 tells clients which port or named pipe
-each service is using,
+each registered service is using,
 often a dynamic TCP port.[^ms-ports]
 
 {{< figure src="/images/msrpc.png" alt="MSRPC" title="Source: Network Security Assesment 3rd Edition." >}}
 
-The RPC locator service
+The endpoint mapper
 works much like the RPC portmapper service
 found in Unix environments.[^ms-rpc]
 
 ## Enumeration
 
-You can query the RPC locator service
+You can query the endpoint mapper
 and individual RPC endpoints
-to catalog services running over
+to catalog the interfaces available over
 TCP, UDP, HTTP, and SMB (via named pipes).
 
 Each returned IFID value
-represents an RPC service.
+identifies an RPC interface.
 See [Notable RPC Interfaces](#notable-rpc-interfaces-oreilly-net-assesment).
 
 By default, `impacket`
@@ -82,9 +81,8 @@ rpcdump.py {{< param "war.rhost" >}}
 
 #### impacket `samrdump.py` [^impacket]
 
-List system user accounts,
-available resource shares
-and other sensitive information
+List user accounts
+and their attributes,
 exported through the SAMR (Security Account Manager Remote) interface.
 
 ```sh
@@ -115,9 +113,10 @@ nmap -p 445 -Pn --script msrpc-enum {{< param "war.rhost" >}}
 
 {{<note>}}
 The script connects over SMBv1,
-which Windows [doesn't install by default](https://learn.microsoft.com/en-us/windows-server/storage/file-server/troubleshoot/smbv1-not-installed-by-default-in-windows) since 2017.
+which clean installs of current Windows versions [don't include](https://learn.microsoft.com/en-us/windows-server/storage/file-server/troubleshoot/smbv1-not-installed-by-default-in-windows).
 If it fails with `Could not negotiate a connection`,
-use `rpcdump.py` instead.
+try `rpcdump.py` instead.
+On Samba, it may find no endpoints even when there are some.
 {{</note>}}
 
 ## Query RPC
@@ -129,13 +128,13 @@ and misconfigured domain controllers
 may allow this over anonymous
 ([Null Session]({{< ref "smb#null-session">}})) access.
 Since Windows 10 version 1607 and Windows Server 2016,
-only local administrators can query SAMR remotely by default,
-except on domain controllers.[^ms-samr]
+only local administrators can query SAMR remotely by default.
+Domain controllers still allow any authenticated user.[^ms-samr]
 
 {{<note>}}
 If null session access
 is not permitted,
-a valid username and password must be provided.
+valid credentials must be provided.
 {{</note>}}
 
 #### rpcclient [^rpcclient]
@@ -153,7 +152,7 @@ With credentials, running a single command:
 rpcclient -U "domain/username%password" {{< param "war.rhost" >}} -c "enumdomusers"
 ```
 
-Commands that you can issue to SRVSVC, SAMR, LSARPC, and LSARPC-DS.[^oreilly-net-assesment]
+Commands that you can issue to SRVSVC, SAMR, LSARPC, LSARPC-DS, and NETLOGON.[^oreilly-net-assesment]
 
 | Command               | Interface | Description                                   |
 |-----------------------|-----------|-----------------------------------------------|
@@ -173,21 +172,21 @@ Commands that you can issue to SRVSVC, SAMR, LSARPC, and LSARPC-DS.[^oreilly-net
 | `lsaaddacctrights`    | LSARPC    | Add rights to a user account.                 |
 | `lsaremoveacctrights` | LSARPC    | Remove rights from a user account.            |
 | `dsroledominfo`       | LSARPC-DS | Get primary domain information.               |
-| `dsenumdomtrusts`     | LSARPC-DS | Enumerate trusted domains within an AD forest.|
+| `dsenumdomtrusts`     | NETLOGON  | Enumerate trusted domains within an AD forest.|
 
 ## Notable RPC Interfaces [^oreilly-net-assesment]
 
 **IFID**: 12345778-1234-abcd-ef00-0123456789ab\
 **Named Pipe**: `\pipe\lsarpc`\
-**Description**: LSA interface, used to enumerate users.
+**Description**: LSA interface, used to read the security policy and translate between names and SIDs (RID cycling).
 
 **IFID**: 3919286a-b10c-11d0-9ba8-00c04fd92ef5\
 **Named Pipe**: `\pipe\lsarpc`\
-**Description**: LSA Directory Services (DS) interface, used to enumerate domains and trust relationships.
+**Description**: LSA Directory Services (DS) interface, used to get the machine's role and domain.
 
 **IFID**: 12345778-1234-abcd-ef00-0123456789ac\
 **Named Pipe**: `\pipe\samr`\
-**Description**: LSA SAMR interface, used to access public SAM database elements (e.g., usernames) and brute-force user passwords.
+**Description**: SAMR interface, used to query and manage users and groups in the SAM database.
 
 **IFID**: 1ff70682-0a51-30e8-076d-740be8cee98b\
 **Named Pipe**: `\pipe\atsvc`\
@@ -195,7 +194,7 @@ Commands that you can issue to SRVSVC, SAMR, LSARPC, and LSARPC-DS.[^oreilly-net
 
 **IFID**: 86d35949-83c9-4044-b424-db363231fd0c\
 **Named Pipe**: `\pipe\atsvc`\
-**Description**: Task scheduler (current interface), used to remotely create and run tasks.
+**Description**: Task scheduler (current interface), used to remotely create and run tasks. Also available over TCP, on a dynamic port.
 
 
 **IFID**: 338cd001-2244-31f1-aaaa-900038001003\
@@ -215,7 +214,7 @@ Commands that you can issue to SRVSVC, SAMR, LSARPC, and LSARPC-DS.[^oreilly-net
 
 **IFID**: 4d9f4ab8-7d1c-11cf-861e-0020af6e7c57\
 **Named Pipe**: `\pipe\epmapper`\
-**Description**: DCOM interface, used for brute-force password grinding and information gathering via WMI.
+**Description**: DCOM activation interface, used to create COM objects remotely, including the ones for WMI.
 
 ## Further Reading
 
