@@ -122,8 +122,8 @@ nmblookup FILESRV
 ```
 
 {{<note>}}
-Recent Ubuntu versions disable NetBIOS in Samba,
-and the lookup fails.
+Ubuntu 26.04 disables NetBIOS in Samba,
+so the lookup fails.
 Add `--option='disable netbios=no'`.
 {{</note>}}
 
