@@ -122,8 +122,9 @@ nmblookup FILESRV
 ```
 
 {{<note>}}
-Ubuntu 26.04 disables NetBIOS in Samba,
-so the lookup fails.
+If the lookup fails,
+Samba may have NetBIOS disabled,
+as in Ubuntu 26.04.
 Add `--option='disable netbios=no'`.
 {{</note>}}
 
@@ -158,8 +159,8 @@ Refer to [Exploits Search]({{< ref "exploits-search">}})
 
 The suffix is in hexadecimal.
 The type is `U` for unique names
-and `G` for group names, shared by several hosts.
-Many of these services are no longer in use.[^ms-suffixes]
+and `G` for group names, shared by several hosts.[^ms-suffixes]
+Many of these services are no longer in use.
 
 | Name                 | Suffix | Type | Service                                |
 | -------------------- | ------ | ---- | -------------------------------------- |
